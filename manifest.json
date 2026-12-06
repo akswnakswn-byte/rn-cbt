@@ -1,7 +1,7 @@
 {
   "name": "RN CBT — 간호사 국가고시 · NCLEX",
   "short_name": "RN CBT",
-  "description": "2027 간호사 국가고시 30문항, NCLEX-RN NGN 25문항 무료 미니 모의고사",
+  "description": "2027 간호사 국가고시 4회차 120문항, NCLEX-RN NGN 4회차 100문항 무료 모의고사",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",

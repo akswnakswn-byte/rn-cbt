@@ -1,6 +1,6 @@
 /* ============================================================
    간호사 국가고시 · NCLEX-RN CBT — 동작 코드 (Vanilla JS, 의존성 없음)
-   화면: home(홈) → exam(문제 풀이) → result(채점·해설·CTA)
+   화면: home(홈) → round sheet(회차 선택) → exam(문제 풀이) → result(채점·해설·CTA)
    ============================================================ */
 (function () {
   "use strict";
@@ -13,6 +13,7 @@
   var S = {
     view: "home",
     trackId: null,
+    roundId: null,
     index: 0,
     answers: [],
     pending: [],
@@ -45,13 +46,41 @@
     return null;
   }
 
+  function roundOf(t, roundId) {
+    if (!t) return null;
+    for (var i = 0; i < t.rounds.length; i++) {
+      if (t.rounds[i].id === roundId) return t.rounds[i];
+    }
+    return null;
+  }
+
+  function currentTrack() {
+    return track(S.trackId);
+  }
+
+  function currentRound() {
+    return roundOf(currentTrack(), S.roundId);
+  }
+
+  function roundKey(t, r) {
+    return r.storeKey || r.id;
+  }
+
+  function totalQuestions(t) {
+    var n = 0;
+    t.rounds.forEach(function (r) {
+      n += r.questions.length;
+    });
+    return n;
+  }
+
   /* 그림(도식) 문제: stem 아래, 선택지 위에 카드형 그림 박스로 렌더링 */
   function diagramHtml(q, cls) {
     if (!q || !q.diagram) return "";
     return (
       '<figure class="q-diagram' + (cls ? " " + cls : "") + '" aria-label="문제 도식">' +
       q.diagram +
-      (q.diagramCaption ? '<figcaption>' + esc(q.diagramCaption) + "</figcaption>" : "") +
+      (q.diagramCaption ? "<figcaption>" + esc(q.diagramCaption) + "</figcaption>" : "") +
       "</figure>"
     );
   }
@@ -107,19 +136,20 @@
   }
 
   function gradeCurrent() {
-    var t = track(S.trackId);
-    var q = t.questions[S.index];
+    var r = currentRound();
+    var q = r.questions[S.index];
     S.answers[S.index] = { picked: S.pending.slice(), correct: isCorrect(q, S.pending) };
   }
 
   function finish() {
-    var t = track(S.trackId);
+    var t = currentTrack();
+    var r = currentRound();
     var correct = 0;
     var bySubject = {};
     t.subjects.forEach(function (name) {
       bySubject[name] = { total: 0, correct: 0 };
     });
-    t.questions.forEach(function (q, i) {
+    r.questions.forEach(function (q, i) {
       bySubject[q.subject].total += 1;
       var a = S.answers[i];
       if (a && a.correct) {
@@ -130,9 +160,12 @@
     S.elapsed = Math.round((Date.now() - S.startedAt) / 1000);
     S.result = {
       trackId: t.id,
-      score: Math.round((correct / t.questions.length) * 100),
+      roundId: r.id,
+      storeKey: roundKey(t, r),
+      roundLabel: r.label,
+      score: Math.round((correct / r.questions.length) * 100),
       correct: correct,
-      total: t.questions.length,
+      total: r.questions.length,
       seconds: S.elapsed,
       bySubject: bySubject
     };
@@ -145,7 +178,7 @@
   function saveResult(res) {
     var st = loadStore();
     var rec = st.results || {};
-    var prev = rec[res.trackId];
+    var prev = rec[res.storeKey];
     var entry = {
       score: res.score,
       at: new Date().toISOString()
@@ -157,7 +190,7 @@
       entry.best = res.score;
       entry.tries = 1;
     }
-    rec[res.trackId] = entry;
+    rec[res.storeKey] = entry;
     st.results = rec;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(st));
@@ -172,8 +205,7 @@
       '<h2 class="refs-title" id="refs-title">참고 문헌 및 출제 기준</h2>' +
       '<p class="refs-lead">문항은 아래 출제 기준과 표준 교과서를 참고해 새로 썼습니다. 기출 문항의 원문을 복제하지 않았습니다.</p>' +
       '<div class="refs-group">' +
-      '<div class="refs-head"><span class="refs-badge en">NCLEX-RN</span><span class="refs-groupname">NCLEX-RN NGN (25문항)</span></div>' +
-      '<ol class="refs-list">' +
+      '<div class="refs-head"><span class="refs-badge en">NCLEX-RN</span><span class="refs-groupname">NCLEX-RN NGN (4회차 · 100문항)</span></div>' +
       '<ol class="refs-list">' +
       '<li><cite>NCSBN</cite>, <i>NCLEX-RN® Examination Test Plan</i> — Next Generation NCLEX Clinical Judgment Measurement Model<span class="refs-note">우선순위·임상판단·SATA 출제 범주 기준</span></li>' +
       '<li><cite>Silvestri, L. A.</cite>, <i>Saunders Comprehensive Review for the NCLEX-RN® Examination</i> (Elsevier)<span class="refs-note">우선순위·위임·약리·전해질</span></li>' +
@@ -181,18 +213,40 @@
       '<li><cite>Perry, S. E. et al.</cite>, <i>Maternal Child Nursing Care</i> (Elsevier)<span class="refs-note">모성·소아(태아감시·황산마그네슘·팔로사징)</span></li>' +
       '</ol></div>' +
       '<div class="refs-group">' +
-      '<div class="refs-head"><span class="refs-badge">국시</span><span class="refs-groupname">간호사 국가고시 (30문항)</span></div>' +
+      '<div class="refs-head"><span class="refs-badge">국시</span><span class="refs-groupname">간호사 국가고시 (4회차 · 120문항)</span></div>' +
       '<ol class="refs-list">' +
       '<li><cite>한국보건의료인국가시험원(국시원)</cite>, <i>간호사 국가시험 출제기준</i> — 8개 과목(성인·모성·아동·지역사회·정신·간호관리·기본간호·보건의약관계법규)<span class="refs-note">영역별 문항 배분과 출제 범위 기준</span></li>' +
       '<li><cite>표준 교과서</cite> — 성인·모성·아동·정신·지역사회·간호관리·기본간호학 (국시원 출제기준에서 정한 표준 교재)<span class="refs-note">질환별 간호·기본간호 술기</span></li>' +
       '<li><cite>법제처 현행법령</cite> — 의료법·응급의료에 관한 법률·감염병의 예방 및 관리에 관한 법률 등 <i>보건의약관계법규</i><span class="refs-note">법령 문항은 시행일 기준 현행 조문 확인</span></li>' +
       '</ol></div>' +
-      '<p class="refs-foot">문항·해설은 학습용이며 실제 시험의 문항 수·배점과 다를 수 있습니다. 법령·수치는 개정 될 수 있으니 최신 고시와 함께 확인하세요.</p>' +
+      '<p class="refs-foot">문항·해설은 학습용이며 실제 시험의 문항 수·배점과 다를 수 있습니다. 법령·수치는 개정될 수 있으니 최신 고시와 함께 확인하세요.</p>' +
       "</section>"
     );
   }
 
   /* ---------- 화면: 홈 ---------- */
+
+  function trackProgress(t, results) {
+    var done = 0;
+    var best = 0;
+    t.rounds.forEach(function (r) {
+      var rec = results[roundKey(t, r)];
+      if (rec) {
+        done += 1;
+        if (typeof rec.best === "number" && rec.best > best) best = rec.best;
+      }
+    });
+    if (!done) return '<span class="best muted">아직 응시 전 · ' + t.rounds.length + "회차</span>";
+    return (
+      '<span class="best">' +
+      t.rounds.length +
+      "회차 중 " +
+      done +
+      "회 완료" +
+      (best ? " · 최고 " + best + "점" : "") +
+      "</span>"
+    );
+  }
 
   function viewHome() {
     var st = loadStore();
@@ -200,14 +254,12 @@
 
     var cards = DATA.tracks
       .map(function (t) {
-        var r = results[t.id];
-        var best = r && typeof r.best === "number" ? '<span class="best">최고 ' + r.best + "점 · " + (r.tries || 1) + "회</span>" : '<span class="best muted">첫 도전</span>';
         return (
           '<button class="track-card" data-action="open-start" data-track="' + t.id + '">' +
-          '<div class="track-head"><span class="track-tag">' + esc(t.short) + "</span><span class=\"track-meta\">" + esc(t.tag) + "</span></div>" +
+          '<div class="track-head"><span class="track-tag">' + esc(t.short) + '</span><span class="track-meta">' + esc(t.tag) + "</span></div>" +
           "<h2>" + esc(t.name) + "</h2>" +
           '<p class="track-desc">' + esc(t.intro) + "</p>" +
-          '<div class="track-foot">' + best + '<span class="go">시작하기 <b>→</b></span></div>' +
+          '<div class="track-foot">' + trackProgress(t, results) + '<span class="go">회차 선택 <b>→</b></span></div>' +
           "</button>"
         );
       })
@@ -221,54 +273,65 @@
       "</header>" +
       '<section class="hero">' +
       '<p class="eyebrow">2027년 시험 대비 · 무료</p>' +
-      '<h1>국시도 NCLEX도<br><em>실전</em>으로 답한다</h1>' +
-      '<p class="hero-sub">간호사 국가고시 30제 · NCLEX-RN NGN 25제. 실제 출제 범위 그대로 만든 자체 창작 문제입니다. 답을 고르면 바로 해설, 끝나면 영역별 정답률까지.</p>' +
+      "<h1>국시도 NCLEX도<br><em>실전</em>으로 답한다</h1>" +
+      '<p class="hero-sub">간호사 국가고시 4회차 120제 · NCLEX-RN NGN 4회차 100제. 회차를 골라 풀고, 끝나면 회차별 점수와 영역별 정답률까지 남습니다.</p>' +
       "</section>" +
       '<section class="track-list">' + cards + "</section>" +
       refsHtml() +
       '<footer class="site-foot">' +
-      '<p><b>학습용 안내</b> 국시원·NCLEX 기출 원문을 복제하지 않고, 임상 경험을 바탕으로 새로 쓴 문제입니다. SATA는 모든 보기가 맞아야 정답으로 채점됩니다. 실제 시험의 문항 수·배점과 다를 수 있습니다.</p>' +
+      "<p><b>학습용 안내</b> 국시원·NCLEX 기출 원문을 복제하지 않고, 임상 경험을 바탕으로 새로 쓴 문제입니다. SATA는 모든 보기가 맞아야 정답으로 채점됩니다. 실제 시험의 문항 수·배점과 다를 수 있습니다.</p>" +
       '<p class="copy">© 2026 간호공부 · 무료 배포용</p>' +
       "</footer>" +
       "</div>"
     );
   }
 
-  /* ---------- 화면: 시작 시트 ---------- */
+  /* ---------- 화면: 회차 선택 시트 ---------- */
 
   function viewSheet() {
     var t = track(S.sheet);
     if (!t) return "";
     var st = loadStore();
+    var results = st.results || {};
     var explain = st.prefExplain !== false;
-    var en = S.sheet === "nclex";
-    var subjects = t.subjects
-      .map(function (s) {
-        var n = t.questions.filter(function (q) {
-          return q.subject === s;
-        }).length;
-        return '<li><span>' + esc(s) + "</span><b>" + n + (en ? " items" : "문항") + "</b></li>";
+    var en = t.id === "nclex";
+    var total = totalQuestions(t);
+
+    var rows = t.rounds
+      .map(function (r) {
+        var rec = results[roundKey(t, r)];
+        var badge = rec
+          ? '<span class="round-badge done">' + rec.best + "점 완료</span>"
+          : '<span class="round-badge todo">미응시</span>';
+        return (
+          "<li>" +
+          '<button class="round-row" data-action="begin" data-track="' + t.id + '" data-round="' + r.id + '">' +
+          '<span class="round-no">' + esc(r.label.replace("회차", "")) + "</span>" +
+          '<span class="round-info"><b>' + esc(r.name) + "</b><small>" + r.questions.length + (en ? " items" : "문항") + " · " + (en ? "about " + r.estimateMin + " min" : "약 " + r.estimateMin + "분") + "</small></span>" +
+          badge +
+          "</button></li>"
+        );
       })
       .join("");
 
     return (
       '<div class="overlay" data-action="close-sheet">' +
-      '<div class="sheet" role="dialog" aria-modal="true" aria-label="시험 시작">' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-label="회차 선택">' +
       '<button class="sheet-close" data-action="close-sheet" aria-label="닫기">✕</button>' +
-      '<p class="eyebrow">' + (en ? "NCLEX-RN NGN Practice Test" : esc(t.short) + " 미니 모의고사") + "</p>" +
+      '<p class="eyebrow">' + (en ? "NCLEX-RN NGN Practice Tests" : esc(t.short) + " 모의고사") + "</p>" +
       '<h2 class="sheet-title">' + esc(t.name) + "</h2>" +
       '<div class="sheet-stats">' +
-      '<div><b>' + t.questions.length + '</b><span>' + (en ? "Items" : "문항") + '</span></div>' +
-      '<div><b>' + t.estimateMin + '</b><span>' + (en ? "Minutes" : "분 예상") + '</span></div>' +
-      '<div><b>' + t.subjects.length + '</b><span>' + (en ? "Domains" : "영역") + '</span></div>' +
+      "<div><b>" + t.rounds.length + "</b><span>" + (en ? "Tests" : "회차") + "</span></div>" +
+      "<div><b>" + total + "</b><span>" + (en ? "Items" : "문항") + "</span></div>" +
+      "<div><b>" + t.subjects.length + "</b><span>" + (en ? "Domains" : "영역") + "</span></div>" +
       "</div>" +
-      '<ul class="sheet-subjects">' + subjects + "</ul>" +
       '<label class="switch-row">' +
-      '<span><b>' + (en ? "Show answer right away" : "즉시 해설 보기") + '</b><small>' + (en ? "See the answer and explanation as soon as you choose" : "보기를 고르면 정답과 해설을 바로 확인합니다") + '</small></span>' +
+      "<span><b>" + (en ? "Show answer right away" : "즉시 해설 보기") + "</b><small>" + (en ? "See the answer and explanation as soon as you choose" : "보기를 고르면 정답과 해설을 바로 확인합니다") + "</small></span>" +
       '<input type="checkbox" id="explain-toggle" data-action="toggle-explain"' + (explain ? " checked" : "") + ">" +
       '<i class="switch" aria-hidden="true"></i>' +
       "</label>" +
-      '<button class="btn primary big" data-action="begin" data-track="' + t.id + '">' + (en ? "Start" : "시작하기") + "</button>" +
+      '<p class="round-lead">' + (en ? "Pick a test. Your best score stays on each one." : "풀고 싶은 회차를 고르세요. 회차별 최고 점수가 여기에 표시됩니다.") + "</p>" +
+      '<ul class="round-list">' + rows + "</ul>" +
       '<p class="sheet-note">' + (en ? "You cannot change an answer once you select it. The test only moves forward, like the real exam." : "문제는 한 번 고르면 바꿀 수 없어요. 실제 CBT처럼 앞으로만 진행됩니다.") + "</p>" +
       "</div></div>"
     );
@@ -277,12 +340,13 @@
   /* ---------- 화면: 문제 풀이 ---------- */
 
   function viewExam() {
-    var t = track(S.trackId);
-    var q = t.questions[S.index];
-    var en = S.trackId === "nclex";
+    var t = currentTrack();
+    var r = currentRound();
+    var q = r.questions[S.index];
+    var en = t.id === "nclex";
     var answered = !!S.answers[S.index];
     var picked = answered ? S.answers[S.index].picked : S.pending;
-    var total = t.questions.length;
+    var total = r.questions.length;
     var pct = ((S.index + (answered ? 1 : 0)) / total) * 100;
 
     var choices = q.choices
@@ -295,8 +359,8 @@
           if (correct) cls += " correct";
           if (mine && !correct) cls += " wrong";
           if (mine) cls += " picked";
-          if (correct) mark = '<span class="mark">' + (en ? "Correct" : "정답") + '</span>';
-          else if (mine) mark = '<span class="mark">' + (en ? "Your answer" : "내 답") + '</span>';
+          if (correct) mark = '<span class="mark">' + (en ? "Correct" : "정답") + "</span>";
+          else if (mine) mark = '<span class="mark">' + (en ? "Your answer" : "내 답") + "</span>";
         } else if (picked.indexOf(i) > -1) {
           cls += " picked";
         }
@@ -336,7 +400,7 @@
       '<button class="icon-btn" data-action="ask-exit" aria-label="나가기">✕</button>' +
       '<div class="progress-wrap">' +
       '<div class="progress"><span style="width:' + pct.toFixed(1) + '%"></span></div>' +
-      '<div class="progress-label"><b>' + (S.index + 1) + " / " + total + "</b><span>" + (en ? total - S.index - 1 + " left" : "남은 " + (total - S.index - 1) + "문항") + "</span></div>" +
+      '<div class="progress-label"><b>' + esc(r.label) + " · " + (S.index + 1) + " / " + total + "</b><span>" + (en ? total - S.index - 1 + " left" : "남은 " + (total - S.index - 1) + "문항") + "</span></div>" +
       "</div>" +
       '<span class="timer" id="timer">' + mmss(Math.round((Date.now() - S.startedAt) / 1000)) + "</span>" +
       "</header>" +
@@ -396,7 +460,7 @@
       return (
         '<section class="cta-card">' +
         '<p class="cta-kicker">국시도 암기표로 정리됩니다</p>' +
-        '<h3>약리·Lab·전 과목<br>핵심 암기표 133쪽</h3>' +
+        "<h3>약리·Lab·전 과목<br>핵심 암기표 133쪽</h3>" +
         '<p class="cta-sub">시험 직전 30분에 보는 약리 어미·해독제·Lab 수치·전 과목 요약. 크몽 전자책으로 바로 받아보세요.</p>' +
         '<button class="btn cta primary" data-action="cta" data-cta="kmong-nclex">약리·Lab·전 과목 핵심 암기표 133쪽 보기 <span>크몽 전자책 →</span></button>' +
         '<button class="btn cta ghost" data-action="cta" data-cta="naver-premium">매일 10시 간호 핵심 정리 받아보기 <span>네이버 프리미엄콘텐츠 \'간호공부\' →</span></button>' +
@@ -406,21 +470,29 @@
     return (
       '<section class="cta-card">' +
       '<p class="cta-kicker">NCLEX는 암기표로 정리됩니다</p>' +
-      '<h3>약리·Lab·전 과목<br>핵심 암기표 133쪽</h3>' +
+      "<h3>약리·Lab·전 과목<br>핵심 암기표 133쪽</h3>" +
       '<p class="cta-sub">시험 직전 30분에 보는 약리 어미·해독제·Lab 수치·전 과목 요약. 크몽 전자책으로 바로 받아보세요.</p>' +
       '<button class="btn cta primary" data-action="cta" data-cta="kmong-nclex">약리·Lab·전 과목 핵심 암기표 133쪽 보기 <span>크몽 NCLEX 전자책 →</span></button>' +
-      '</section>'
+      "</section>"
     );
+  }
+
+  function nextRoundOf(t, r) {
+    for (var i = 0; i < t.rounds.length; i++) {
+      if (t.rounds[i].id === r.id) return t.rounds[i + 1] || null;
+    }
+    return null;
   }
 
   function viewResult() {
     var t = track(S.result.trackId);
-    var r = S.result;
-    var tone = scoreTone(r.score);
+    var r = roundOf(t, S.result.roundId);
+    var r0 = S.result;
+    var tone = scoreTone(r0.score);
 
     var bars = t.subjects
       .map(function (name) {
-        var d = r.bySubject[name];
+        var d = r0.bySubject[name];
         if (!d.total) return "";
         var rate = Math.round((d.correct / d.total) * 100);
         var weak = rate < 60 ? " weak" : "";
@@ -435,11 +507,11 @@
 
     var weakList = t.subjects
       .filter(function (name) {
-        var d = r.bySubject[name];
+        var d = r0.bySubject[name];
         return d.total && d.correct / d.total < 0.6;
       })
       .map(function (name) {
-        var d = r.bySubject[name];
+        var d = r0.bySubject[name];
         return esc(name) + " " + Math.round((d.correct / d.total) * 100) + "%";
       });
 
@@ -447,8 +519,8 @@
       ? '<div class="weak-note"><b>약점 파트</b><span>' + weakList.join(" · ") + "</span><em>60% 미만은 붉게 표시했어요</em></div>"
       : '<div class="weak-note ok"><b>약점 없음</b><span>모든 영역 60% 이상</span></div>';
 
-    var wrongCount = r.total - r.correct;
-    var list = t.questions
+    var wrongCount = r0.total - r0.correct;
+    var list = r.questions
       .map(function (q, i) {
         var a = S.answers[i];
         if (S.reviewMode === "wrong" && a && a.correct) return "";
@@ -460,15 +532,16 @@
 
     var primaryCta = "kmong-nclex";
     var primaryLabel = t.id === "rn" ? "국시 핵심 암기표 133쪽 보기" : "NCLEX 핵심 암기표 133쪽 보기";
+    var nextR = nextRoundOf(t, r);
 
     return (
       '<div class="page result">' +
       '<header class="result-head ' + tone.cls + '">' +
-      '<p class="eyebrow">' + esc(t.short) + " 미니 모의고사 결과</p>" +
-      '<div class="score-ring"><b>' + r.score + "</b><span>/100</span></div>" +
+      '<p class="eyebrow">' + esc(t.short) + " · " + esc(r.label) + " 결과</p>" +
+      '<div class="score-ring"><b>' + r0.score + "</b><span>/100</span></div>" +
       "<h1>" + tone.msg + "</h1>" +
       '<p class="score-sub">' + tone.sub + "</p>" +
-      '<p class="score-line">' + r.total + "문항 중 " + r.correct + "문항 정답 · " + mmss(r.seconds) + " 소요</p>" +
+      '<p class="score-line">' + r0.total + "문항 중 " + r0.correct + "문항 정답 · " + mmss(r0.seconds) + " 소요</p>" +
       "</header>" +
       '<section class="panel">' +
       '<h2 class="panel-title">영역별 정답률</h2>' + bars + weakNote +
@@ -479,12 +552,13 @@
       '<h2 class="panel-title">해설 다시 보기</h2>' +
       '<div class="seg">' +
       '<button class="seg-btn' + (S.reviewMode === "wrong" ? " on" : "") + '" data-action="review" data-mode="wrong">틀린 문제 ' + wrongCount + "</button>" +
-      '<button class="seg-btn' + (S.reviewMode === "all" ? " on" : "") + '" data-action="review" data-mode="all">전체 해설 ' + r.total + "</button>" +
+      '<button class="seg-btn' + (S.reviewMode === "all" ? " on" : "") + '" data-action="review" data-mode="all">전체 해설 ' + r0.total + "</button>" +
       "</div></div>" +
       empty + list +
       "</section>" +
       '<section class="end-actions">' +
-      '<button class="btn ghost" data-action="restart" data-track="' + t.id + '">다시 풀기</button>' +
+      (nextR ? '<button class="btn primary" data-action="next-round" data-track="' + t.id + '" data-round="' + nextR.id + '">' + esc(nextR.label) + " 이어 풀기</button>" : "") +
+      '<button class="btn ghost" data-action="restart" data-track="' + t.id + '" data-round="' + r.id + '">이 회차 다시 풀기</button>' +
       '<button class="btn ghost" data-action="share">결과 공유</button>' +
       '<button class="btn ghost" data-action="home">다른 시험 보기</button>' +
       "</section>" +
@@ -516,7 +590,7 @@
       diagramHtml(q, "in-review") +
       '<ul class="rv-choices">' + choices + "</ul>" +
       '<p class="rv-row"><b>내 답</b> ' + myAns + " <b>· 정답</b> " + corAns + "</p>" +
-      "<p class=\"rv-exp\">" + esc(q.explanation) + "</p>" +
+      '<p class="rv-exp">' + esc(q.explanation) + "</p>" +
       (q.tip ? '<p class="tip"><b>암기 팁</b> ' + esc(q.tip) + "</p>" : "") +
       (q.keyword ? '<p class="keyword">' + esc(q.keyword) + "</p>" : "") +
       "</div></details>"
@@ -579,10 +653,12 @@
     render();
   }
 
-  function begin(id) {
-    var t = track(id);
-    if (!t) return;
-    S.trackId = id;
+  function begin(trackId, roundId) {
+    var t = track(trackId);
+    var r = roundOf(t, roundId);
+    if (!t || !r) return;
+    S.trackId = trackId;
+    S.roundId = roundId;
     S.index = 0;
     S.answers = [];
     S.pending = [];
@@ -598,8 +674,8 @@
 
   function choose(i) {
     if (S.answers[S.index]) return;
-    var t = track(S.trackId);
-    var q = t.questions[S.index];
+    var r = currentRound();
+    var q = r.questions[S.index];
     if (q.type === "sata") {
       var at = S.pending.indexOf(i);
       if (at > -1) S.pending.splice(at, 1);
@@ -609,10 +685,8 @@
     }
     S.pending = [i];
     gradeCurrent();
-    if (S.showExplain) {
-      render();
-    } else {
-      render();
+    render();
+    if (!S.showExplain) {
       setTimeout(function () {
         if (S.view === "exam" && S.answers[S.index]) next();
       }, 220);
@@ -622,10 +696,8 @@
   function submitSata() {
     if (!S.pending.length || S.answers[S.index]) return;
     gradeCurrent();
-    if (S.showExplain) {
-      render();
-    } else {
-      render();
+    render();
+    if (!S.showExplain) {
       setTimeout(function () {
         if (S.view === "exam" && S.answers[S.index]) next();
       }, 280);
@@ -633,8 +705,8 @@
   }
 
   function next() {
-    var t = track(S.trackId);
-    if (S.index + 1 >= t.questions.length) {
+    var r = currentRound();
+    if (S.index + 1 >= r.questions.length) {
       finish();
       return;
     }
@@ -657,7 +729,7 @@
 
   function shareResult() {
     var t = track(S.result.trackId);
-    var text = t.name + " " + S.result.score + "점 (" + S.result.total + "문항 중 " + S.result.correct + "정답) · RN CBT";
+    var text = t.name + " " + S.result.roundLabel + " " + S.result.score + "점 (" + S.result.total + "문항 중 " + S.result.correct + "정답) · RN CBT";
     if (navigator.share) {
       navigator.share({ title: "RN CBT — 간호사 국시 · NCLEX", text: text }).catch(function () {});
       return;
@@ -693,7 +765,7 @@
       S.sheet = null;
       render();
     } else if (act === "begin") {
-      begin(el.getAttribute("data-track"));
+      begin(el.getAttribute("data-track"), el.getAttribute("data-round"));
     } else if (act === "choose") {
       choose(parseInt(el.getAttribute("data-i"), 10));
     } else if (act === "submit-sata") {
@@ -710,6 +782,7 @@
       S.exitAsk = false;
       S.view = "home";
       S.trackId = null;
+      S.roundId = null;
       S.answers = [];
       render();
       window.scrollTo(0, 0);
@@ -717,13 +790,17 @@
       S.reviewMode = el.getAttribute("data-mode");
       render();
     } else if (act === "restart") {
-      begin(el.getAttribute("data-track"));
+      begin(el.getAttribute("data-track"), el.getAttribute("data-round"));
+    } else if (act === "next-round") {
+      begin(el.getAttribute("data-track"), el.getAttribute("data-round"));
     } else if (act === "share") {
       shareResult();
     } else if (act === "home") {
       S.view = "home";
       S.trackId = null;
+      S.roundId = null;
       S.result = null;
+      S.sheet = null;
       render();
       window.scrollTo(0, 0);
     } else if (act === "cta") {
@@ -739,7 +816,7 @@
     }
   });
 
-  /* 해시로 바로 시작: index.html#rn / #nclex */
+  /* 해시로 바로 시작: index.html#rn / #nclex (회차 선택 시트가 열림) */
   function fromHash() {
     var id = (location.hash || "").replace("#", "").trim();
     if (id && track(id) && S.view === "home") openStart(id);
