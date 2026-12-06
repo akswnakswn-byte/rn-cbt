@@ -1616,7 +1616,7 @@ window.QUIZ_DATA = {
               "subject": "정신간호학",
               "topic": "세로토닌증후군",
               "type": "mcq",
-              "stem": "우울증으로 SSRI를 먹는 환자가 다른 병원에서 처방받은 약을 함께 복용한 뒤 근경직, 고열, 발한, 빠른 맥박을 보인다. 가장 의심되는 상태는?",
+              "stem": "우울증으로 SSRI를 복용하던 환자가 다른 병원에서 받은 MAOI를 함께 먹은 뒤 근경직, 고열, 발한, 빠른 맥박을 보인다. 가장 의심되는 상태는?",
               "choices": ["신경이완제악성증후군", "저혈당 쇼크", "알코올 금단", "세로토닌증후군", "갑상선기능저하증"],
               "answer": 3,
               "explanation": "SSRI와 MAOI·트립탄·일부 진통제를 함께 쓰면 세로토닌 과다로 근경직·고열·자율신경 불안정(발한·빈맥)이 나타나는 세로토닌증후군이 생길 수 있습니다. 원인 약을 중단하고 즉시 보고합니다.",
@@ -1911,7 +1911,7 @@ window.QUIZ_DATA = {
               "subject": "성인간호학",
               "topic": "화상 수액 계산",
               "type": "mcq",
-              "stem": "체중 70kg 남자가 몸 표면적의 27%에 2도 화상을 입었다. 그림의 9의 법칙으로 계산한 뒤 Parkland 공식(4mL×체중×화상면적%)을 적용할 때, 첫 8시간에 주입할 수액량은?",
+              "stem": "체중 70kg 남자가 몸통 앞면과 오른팔에 2도 화상을 입어 그림의 9의 법칙으로 27%가 계산되었다. Parkland 공식(4mL×체중×화상면적%)을 적용할 때 첫 8시간에 주입할 수액량은?",
               "diagram": `<svg viewBox="0 0 320 176" role="img" aria-label="화상 9의 법칙 도식">
   <rect x="0" y="0" width="320" height="176" rx="12" fill="#ffffff"/>
 <circle cx="84" cy="34" r="13" fill="#fbeae0" stroke="#cbb3a6" stroke-width="1.4"/>
@@ -2071,7 +2071,7 @@ window.QUIZ_DATA = {
               "subject": "아동간호학",
               "topic": "소아 두부손상",
               "type": "mcq",
-              "stem": "머리를 부딪힌 2세 아동이 구토를 두 번 하고 졸려 보인다. 간호로 가장 옳은 것은?",
+              "stem": "머리를 부딪힌 8개월 영아가 구토를 두 번 하고 졸려 보인다. 간호로 가장 옳은 것은?",
               "choices": [
                 "재워서 4시간 뒤 깨워 본다",
                 "머리를 아래로 두고 눕힌다",
@@ -2080,7 +2080,7 @@ window.QUIZ_DATA = {
                 "목을 세게 흔들어 반응을 본다"
               ],
               "answer": 3,
-              "explanation": "소아 두부손상에서 구토·졸림·천문 팽융은 두개내압 상승 신호입니다. 즉시 보고하고 의식·동공·활력징후를 관찰하며, 경추 손상 가능성이 있으면 목을 고정합니다. 재우거나 흔드는 것은 위험합니다.",
+              "explanation": "영아 두부손상에서 구토·졸림·천문 팽융은 두개내압 상승 신호입니다. 즉시 보고하고 의식·동공·활력징후를 관찰하며, 경추 손상 가능성이 있으면 목을 고정합니다. 재우거나 흔드는 것은 위험합니다.",
               "tip": "소아 두부손상 = 구토·졸림·천문 팽융 → 즉시 보고"
             },
             {
@@ -2343,10 +2343,10 @@ window.QUIZ_DATA = {
                 "보수교육은 받지 않아도 된다",
                 "면허 신고 없이 계속 근무한다",
                 "면허가 정지되어도 진료를 계속한다",
-                "면허를 보건소에 신고하고 정해진 보수교육을 이수한다"
+                "보건복지부장관에게 면허를 신고하고 정해진 보수교육을 이수한다"
               ],
               "answer": 4,
-              "explanation": "간호사는 의료법에 따라 면허를 신고하고 보수교육을 정기적으로 이수해야 하며, 면허 대여나 자격 정지 중 진료는 불법입니다.",
+              "explanation": "간호사는 의료법에 따라 보건복지부장관에게 면허를 신고하고 보수교육을 정기적으로 이수해야 하며, 면허 대여나 자격 정지 중 진료는 불법입니다.",
               "tip": "면허 = 신고 + 보수교육 이수 · 대여 금지"
             }
           ],
@@ -3465,7 +3465,7 @@ window.QUIZ_DATA = {
                 "Encourage the client to drink clear fluids"
               ],
               "answer": 0,
-              "explanation": "커피색 구토(hematemesis)와 저혈압·빈맥은 상부 위장관 출혈로 인한 저혈량 쇼크(lower volume shock)입니다. 큰 정맥로를 확보해 수액을 주고, 산소·혈액 준비·지속적 활력징후 감시를 시작합니다.",
+              "explanation": "커피색 구토(hematemesis)와 저혈압·빈맥은 상부 위장관 출혈로 인한 저혈량 쇼크(hypovolemic shock)입니다. 큰 정맥로를 확보해 수액을 주고, 산소·혈액 준비·지속적 활력징후 감시를 시작합니다.",
               "tip": "위장관 출혈 + 쇼크 = 정맥로 확보·수액이 먼저"
             },
             {
@@ -3824,7 +3824,7 @@ window.QUIZ_DATA = {
               "topic": "Burn initial care",
               "type": "sata",
               "keyword": "burn · airway · fluid resuscitation",
-              "stem": "A client arrives in the emergency department with burns to the face and chest after a kitchen fire. Which actions should the nurse take? Select all that apply.",
+              "stem": "A client is brought to the emergency department with burns to the face and chest after a kitchen fire. Which actions should the nurse take? Select all that apply.",
               "choices": [
                 "Assess the airway and prepare for early intubation",
                 "Start two large-bore IV lines and begin fluid resuscitation",
@@ -3897,7 +3897,7 @@ window.QUIZ_DATA = {
               "topic": "Variable decelerations",
               "type": "mcq",
               "keyword": "variable deceleration · cord compression",
-              "stem": "A nurse is monitoring a client in labor. The fetal monitor shows a sharp drop in the fetal heart rate that does not coincide with contractions. Which action should the nurse take first?",
+              "stem": "A nurse is reviewing the fetal monitor tracing of a client at 39 weeks of gestation. The tracing shows a sharp, V-shaped drop in the fetal heart rate that does not coincide with contractions. Which action should the nurse take first?",
               "diagram": `<svg viewBox="0 0 320 150" role="img" aria-label="Fetal heart rate and contraction tracing">
   <rect x="0" y="0" width="320" height="150" rx="12" fill="#ffffff"/>
 <rect x="8" y="8" width="304" height="74" rx="8" fill="#fbfdff" stroke="#dfe9f2"/>
