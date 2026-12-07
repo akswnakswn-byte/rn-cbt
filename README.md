@@ -137,3 +137,33 @@ LD_LIBRARY_PATH=/workspace/.syslibs/root/usr/lib/x86_64-linux-gnu python3 valida
 - 개인정보를 수집하지 않습니다. 점수 기록은 방문자 브라우저의 localStorage에만 남습니다.
 - 외부 라이브러리·폰트·추적 스크립트를 쓰지 않아 로딩이 빠릅니다.
 - 문항·해설은 학습용이며 실제 시험의 문항 수·배점과 다를 수 있습니다. 이 안내는 홈 하단에 표시됩니다.
+
+---
+
+## 정적 학습 페이지 (/study) — 2026-12-07 추가
+
+검색엔진·애드센스 심사를 위해, 앱 없이도 읽히는 **문제·정답·해설 HTML 페이지**를 추가했습니다.
+문항은 `data.js`와 100% 동일하며, 문항을 고치면 아래 스크립트로 다시 생성하세요.
+
+| 경로 | 내용 |
+| --- | --- |
+| `study/index.html` | 학습자료 목록(회차별 문제·해설 안내) |
+| `study/rn-1.html` ~ `rn-4.html` | 간호사 국가고시 1~4회차 각 30문항 문제·정답·해설 |
+| `study/nclex-1.html` ~ `nclex-4.html` | NCLEX-RN NGN 1~4회차 각 25문항(영문 지문) 문제·정답·해설 |
+| `about.html` | 사이트 소개·만든 사람·문항 편집 기준·문의 |
+| `privacy.html` | 개인정보처리방침(AdSense·쿠키·localStorage) |
+| `robots.txt` / `sitemap.xml` | 크롤러 안내 (sitemap에 위 URL 전체 포함) |
+| `doc.css` | 위 문서 페이지 공통 스타일 (`tools/doc.css`가 원본) |
+
+### 다시 생성하기
+
+```bash
+cd downloads/rn-cbt
+python3 tools/build_study.py          # study/*.html, about, privacy, robots, sitemap, doc.css 재생성
+python3 tools/validate_study.py       # 레이아웃·링크·앵커·모바일 넘침·콘솔 오류 검수 (playwright)
+python3 validate.py                   # 기존 CBT 앱 회귀 검수(8세트 완주 등)
+```
+
+- SATA(복수 정답) 문항은 정답 보기를 모두 초록색으로 표시하고 `정답 ①, ②, ③`처럼 나열합니다.
+- `index.html`에는 자바스크립트 실행 전 크롤러가 읽는 정적 안내 블록(`.seo-intro`)이 들어 있습니다.
+- `sw.js` 캐시 버전을 `v4`로 올리고 `about.html`·`privacy.html`·`study/index.html`을 프리캐시에 넣었습니다.
